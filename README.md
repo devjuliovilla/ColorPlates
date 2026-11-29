@@ -39,6 +39,12 @@ Para cambiar los niveles, edita el arreglo `LEVELS` al inicio de `game.js`.
 
 Si el niño se queda quieto unos segundos, aparece una pista sola. Cada juego nuevo se revisa con un solucionador para asegurar que tenga solución.
 
+## Jugar en el celular (GitHub Pages)
+
+El juego se publica solo en **https://devjuliovilla.github.io/ColorPlates/** cada vez que hay cambios en `main` (workflow `.github/workflows/pages.yml`).
+
+La primera vez: en GitHub ve a **Settings → Pages** y en **Source** elige **GitHub Actions**. En el celular puedes usar "Agregar a pantalla de inicio" para abrirlo como app.
+
 ## Probarlo en tu computadora
 
 Abre `index.html` en el navegador. Para verlo en el celular desde tu red local:

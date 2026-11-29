@@ -44,6 +44,7 @@
   const nextBtn = $('#next');
   const settings = $('#settings');
   const levelsEl = $('#levels');
+  const musicBtn = $('#musicToggle');
   const levelPill = $('#levelPill');
   const mainEl = document.querySelector('main');
 
@@ -230,6 +231,85 @@
         return muted;
       },
       get muted() { return muted; },
+      get ctx() { return ctx; },
+    };
+  })();
+
+  /* ---------------- Música de fondo (bucle chillwave) ----------------
+     music.mp3 trae 2 s extra antes y después del bucle (copias del final y del
+     inicio). Así el bucle queda exacto aunque el MP3 agregue silencio al codificar. */
+  const music = (() => {
+    const PAD = 2;                       // segundos extra a cada lado
+    const LOOP = 1992282 / 44100;        // duración exacta del bucle
+    const VOL = 0.32;
+    let on = true;
+    try { on = localStorage.getItem('cp-music') !== '0'; } catch (e) { /* nada */ }
+    let data = null;                     // ArrayBuffer descargado
+    let buffer = null;                   // AudioBuffer decodificado
+    let decoding = false;
+    let src = null;
+    let gain = null;
+    let startedAt = 0;                   // ctx.currentTime cuando la posición era 0
+    let pos = 0;                         // posición guardada al pausar
+
+    fetch('music.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => { data = ab; sync(); }).catch(() => {});
+
+    function decode(ctx) {
+      if (buffer || decoding || !data) return;
+      decoding = true;
+      const done = (b) => { buffer = b; decoding = false; sync(); };
+      const fail = () => { decoding = false; };
+      const p = ctx.decodeAudioData(data.slice(0), done, fail);
+      if (p && p.catch) p.catch(fail);
+    }
+
+    function play(ctx) {
+      if (src) return;
+      if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); }
+      src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.loopStart = PAD;
+      src.loopEnd = PAD + LOOP;
+      src.connect(gain);
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(VOL, t + 1.2);
+      src.start(t, PAD + pos);
+      startedAt = t - pos;
+    }
+
+    function stop(ctx) {
+      if (!src) return;
+      const t = ctx.currentTime;
+      pos = (t - startedAt) % LOOP;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      src.stop(t + 0.45);
+      src = null;
+    }
+
+    // Pone la música en el estado que corresponde (encendida, sin silencio general)
+    function sync() {
+      const ctx = sfx.ctx;
+      if (!ctx) return;                  // aún no hay toque del usuario
+      if (!buffer) { decode(ctx); return; }
+      if (on && !sfx.muted && !document.hidden) play(ctx); else stop(ctx);
+    }
+
+    return {
+      sync,
+      toggle() {
+        on = !on;
+        try { localStorage.setItem('cp-music', on ? '1' : '0'); } catch (e) { /* nada */ }
+        sync();
+        return on;
+      },
+      get on() { return on; },
+      get playing() { return !!src; },
+      get loaded() { return !!buffer; },
     };
   })();
 
@@ -744,6 +824,12 @@
     soundBtn.textContent = sfx.muted ? '🔇' : '🔊';
   }
 
+  function updateMusicBtn() {
+    musicBtn.classList.toggle('on', music.on);
+    musicBtn.setAttribute('aria-pressed', music.on ? 'true' : 'false');
+    musicBtn.querySelector('.state').textContent = music.on ? 'Sí' : 'No';
+  }
+
   /* ---------------- Configuración ---------------- */
   function setLevel(n) {
     level = Math.min(LEVELS.length, Math.max(1, n));
@@ -805,7 +891,11 @@
   hintBtn.addEventListener('click', () => { sfx.unlock(); showHint(); });
   newBtn.addEventListener('click', () => { sfx.unlock(); newGame(); });
   againBtn.addEventListener('click', () => { sfx.unlock(); newGame(); });
-  soundBtn.addEventListener('click', () => { sfx.unlock(); sfx.toggle(); updateSoundBtn(); });
+  soundBtn.addEventListener('click', () => { sfx.unlock(); sfx.toggle(); updateSoundBtn(); music.sync(); });
+  musicBtn.addEventListener('click', () => { sfx.unlock(); music.toggle(); updateMusicBtn(); sfx.pick(); });
+  // El navegador solo deja sonar audio después de un toque: la música empieza con el primero
+  document.addEventListener('pointerdown', () => { sfx.unlock(); music.sync(); }, true);
+  document.addEventListener('visibilitychange', () => music.sync());
   boardEl.addEventListener('pointerdown', onDown);
   // Tocar fuera del tablero cancela una selección
   document.addEventListener('pointerdown', (e) => {
@@ -816,8 +906,9 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
   // Exponer lo mínimo para pruebas
-  window.ColorPlates = { solve, generate, canMove, isSolved, setLevel, LEVELS, get plates() { return plates; }, get level() { return level; } };
+  window.ColorPlates = { music, solve, generate, canMove, isSolved, setLevel, LEVELS, get plates() { return plates; }, get level() { return level; } };
 
   updateSoundBtn();
+  updateMusicBtn();
   newGame();
 })();

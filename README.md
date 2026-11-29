@@ -24,6 +24,8 @@ En ⚙️ **Configuración** se elige el nivel. Cada nivel agrega platos y color
 | 5 | 10 | 8 |
 | 6 | 12 | 10 |
 
+En Configuración también está el interruptor **🎵 Música**, que reproduce o pausa una música de fondo chillwave instrumental (`music.mp3`) que se repite en bucle sin cortes. Empieza con el primer toque, porque los navegadores no dejan sonar audio antes. El botón 🔇 también la silencia, y se pausa cuando la app queda en segundo plano.
+
 Al ganar aparece el botón **Siguiente nivel**. El nivel elegido se guarda en el celular. Los platos se acomodan solos y cambian de tamaño para que siempre quepan en la pantalla.
 
 Para cambiar los niveles, edita el arreglo `LEVELS` al inicio de `game.js`.
@@ -35,7 +37,7 @@ Para cambiar los niveles, edita el arreglo `LEVELS` al inicio de `game.js`.
 | ↩️ | Deshacer la última jugada |
 | 💡 | Pista: la pieza que conviene mover se mueve y el plato destino brilla |
 | 🔄 | Juego nuevo |
-| 🔊 | Activar o quitar el sonido |
+| 🔊 | Activar o quitar el sonido (efectos y música) |
 
 Si el niño se queda quieto unos segundos, aparece una pista sola. Cada juego nuevo se revisa con un solucionador para asegurar que tenga solución.
 

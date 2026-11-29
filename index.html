@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FDE2F3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ColorPlates">
+  <title>ColorPlates</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 class="title" aria-label="ColorPlates">
+      <span style="--c:#FF6B6B">C</span><span style="--c:#FFA94D">o</span><span style="--c:#FFC61A">l</span><span style="--c:#51CF66">o</span><span style="--c:#4DABF7">r</span><span class="rest">Plates</span>
+    </h1>
+    <div class="moves" title="Jugadas">👣 <b id="moves">0</b></div>
+  </header>
+
+  <main>
+    <div id="board" aria-label="Tablero de platos"></div>
+  </main>
+
+  <nav class="controls">
+    <button class="btn" id="undo" aria-label="Deshacer">↩️</button>
+    <button class="btn" id="hint" aria-label="Pista">💡</button>
+    <button class="btn" id="new" aria-label="Nuevo juego">🔄</button>
+    <button class="btn" id="sound" aria-label="Sonido">🔊</button>
+  </nav>
+
+  <canvas id="confetti"></canvas>
+
+  <div id="overlay" aria-hidden="true">
+    <div class="card">
+      <div class="big">🎉</div>
+      <h2>¡Lo lograste!</h2>
+      <p id="winText"></p>
+      <div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+      <button id="again" class="btn-big">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

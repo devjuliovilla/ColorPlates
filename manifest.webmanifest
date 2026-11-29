@@ -1,0 +1,13 @@
+{
+  "name": "ColorPlates",
+  "short_name": "ColorPlates",
+  "description": "Juego de acomodar colores para niños",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FDE2F3",
+  "theme_color": "#FDE2F3",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

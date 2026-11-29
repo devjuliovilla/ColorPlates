@@ -21,7 +21,11 @@
     <h1 class="title" aria-label="ColorPlates">
       <span style="--c:#FF6B6B">C</span><span style="--c:#FFA94D">o</span><span style="--c:#FFC61A">l</span><span style="--c:#51CF66">o</span><span style="--c:#4DABF7">r</span><span class="rest">Plates</span>
     </h1>
-    <div class="moves" title="Jugadas">👣 <b id="moves">0</b></div>
+    <div class="hud">
+      <button class="pill" id="levelPill" aria-label="Cambiar nivel">Nivel 1</button>
+      <div class="pill" title="Jugadas">👣 <b id="moves">0</b></div>
+      <button class="btn small" id="settingsBtn" aria-label="Configuración">⚙️</button>
+    </div>
   </header>
 
   <main>
@@ -37,13 +41,27 @@
 
   <canvas id="confetti"></canvas>
 
-  <div id="overlay" aria-hidden="true">
+  <div id="overlay" class="modal" aria-hidden="true">
     <div class="card">
       <div class="big">🎉</div>
-      <h2>¡Lo lograste!</h2>
+      <h2 id="winTitle">¡Lo lograste!</h2>
       <p id="winText"></p>
       <div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-      <button id="again" class="btn-big">Jugar otra vez</button>
+      <div class="card-actions">
+        <button id="next" class="btn-big">Siguiente nivel ➡️</button>
+        <button id="again" class="btn-big alt">Jugar otra vez</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="modal" aria-hidden="true">
+    <div class="card">
+      <h2>⚙️ Configuración</h2>
+      <p>Elige el nivel</p>
+      <div id="levels" class="levels"></div>
+      <div class="card-actions">
+        <button id="closeSettings" class="btn-big alt">Listo</button>
+      </div>
     </div>
   </div>
 

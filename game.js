@@ -5,16 +5,29 @@
 (() => {
   'use strict';
 
-  const CAP = 4;          // piezas por plato
-  const NUM_PLATES = 8;   // platos en pantalla
+  const CAP = 4; // piezas por plato
+  // El orden importa: los primeros niveles usan los colores más distintos entre sí
   const COLORS = [
     { c: '#FF6B6B', l: '#FFB3B3', d: '#D94848' }, // rojo
-    { c: '#FFA94D', l: '#FFD5A8', d: '#E0822A' }, // naranja
+    { c: '#4DABF7', l: '#B5DEFF', d: '#1C7ED6' }, // azul
     { c: '#FFD43B', l: '#FFF3B0', d: '#DDAA00' }, // amarillo
     { c: '#69DB7C', l: '#C3F5CB', d: '#37B24D' }, // verde
-    { c: '#4DABF7', l: '#B5DEFF', d: '#1C7ED6' }, // azul
     { c: '#B197FC', l: '#E0D6FF', d: '#845EF7' }, // morado
+    { c: '#FFA94D', l: '#FFD5A8', d: '#E0822A' }, // naranja
+    { c: '#F783AC', l: '#FFC9DE', d: '#D6336C' }, // rosa
+    { c: '#38D9A9', l: '#B2F5E0', d: '#0CA678' }, // turquesa
+    { c: '#B07A4F', l: '#DDB892', d: '#7F5539' }, // café
+    { c: '#ADB5BD', l: '#E9ECEF', d: '#7B838C' }, // gris
   ];
+  // Cada nivel tiene más platos y más colores. Siempre sobran 2 platos de espacio.
+  const LEVELS = [
+    { colors: 3 },  // nivel 1: 5 platos
+    { colors: 4 },  // nivel 2: 6 platos
+    { colors: 5 },  // nivel 3: 7 platos
+    { colors: 6 },  // nivel 4: 8 platos
+    { colors: 8 },  // nivel 5: 10 platos
+    { colors: 10 }, // nivel 6: 12 platos
+  ].map((L, i) => ({ n: i + 1, colors: L.colors, plates: L.colors + 2 }));
   const IDLE_HINT_MS = 12000;
 
   const $ = (s) => document.querySelector(s);
@@ -26,7 +39,17 @@
   const soundBtn = $('#sound');
   const overlay = $('#overlay');
   const winText = $('#winText');
+  const winTitle = $('#winTitle');
   const againBtn = $('#again');
+  const nextBtn = $('#next');
+  const settings = $('#settings');
+  const levelsEl = $('#levels');
+  const levelPill = $('#levelPill');
+  const mainEl = document.querySelector('main');
+
+  let level = 1;
+  try { level = Math.min(LEVELS.length, Math.max(1, parseInt(localStorage.getItem('cp-level'), 10) || 1)); } catch (e) { /* nada */ }
+  const cfg = () => LEVELS[level - 1];
 
   let plates = [];      // cada plato es un arreglo de índices de color (abajo → arriba)
   let history = [];
@@ -113,16 +136,19 @@
       return false;
     }
 
-    return dfs(clone(start)) === true ? path : null;
+    const r = dfs(clone(start));
+    // camino = tiene solución · false = no tiene · null = no alcanzó a revisar todo
+    return r === true ? path : r;
   }
 
   /* ---------------- Generar un juego ---------------- */
   function randomCounts() {
     // Empezamos con 6 platos llenos y 2 vacíos, y movemos piezas al azar
     // para que también haya platos a medias.
+    const { plates: np, colors: nc } = cfg();
     const counts = [];
-    for (let i = 0; i < NUM_PLATES; i++) counts.push(i < COLORS.length ? CAP : 0);
-    const steps = 3 + rand(5);
+    for (let i = 0; i < np; i++) counts.push(i < nc ? CAP : 0);
+    const steps = Math.ceil(nc / 2) + rand(nc);
     for (let s = 0; s < steps; s++) {
       const from = counts.map((c, i) => (c > 1 ? i : -1)).filter((i) => i >= 0);
       const to = counts.map((c, i) => (c < CAP ? i : -1)).filter((i) => i >= 0);
@@ -136,13 +162,16 @@
   }
 
   function generate() {
+    const { plates: np, colors: nc } = cfg();
+    const palette = COLORS.slice(0, nc);
+    const minLen = nc + 2; // ni demasiado fácil
     for (let attempt = 0; attempt < 300; attempt++) {
       const counts = randomCounts();
       const empties = counts.filter((c) => c === 0).length;
       const partial = counts.filter((c) => c > 0 && c < CAP).length;
       if (empties < 1 || partial < 2) continue;
 
-      const pieces = shuffle(COLORS.flatMap((_, i) => Array(CAP).fill(i)));
+      const pieces = shuffle(palette.flatMap((_, i) => Array(CAP).fill(i)));
       const ps = [];
       let k = 0;
       for (const c of counts) {
@@ -151,13 +180,13 @@
       }
       if (ps.some(isComplete)) continue;
       const sol = solve(ps);
-      if (!sol || sol.length < 8) continue; // ni imposible ni demasiado fácil
+      if (!sol || sol.length < minLen) continue;
       return ps;
     }
     // Respaldo muy improbable: 6 llenos revueltos + 2 vacíos
-    const pieces = shuffle(COLORS.flatMap((_, i) => Array(CAP).fill(i)));
+    const pieces = shuffle(palette.flatMap((_, i) => Array(CAP).fill(i)));
     const ps = [];
-    for (let i = 0; i < NUM_PLATES; i++) ps.push(i < COLORS.length ? pieces.slice(i * CAP, i * CAP + CAP) : []);
+    for (let i = 0; i < np; i++) ps.push(i < nc ? pieces.slice(i * CAP, i * CAP + CAP) : []);
     return ps;
   }
 
@@ -211,7 +240,7 @@
     boardEl.innerHTML = '';
     plateEls = [];
     slotEls = [];
-    for (let i = 0; i < NUM_PLATES; i++) {
+    for (let i = 0; i < cfg().plates; i++) {
       const plate = document.createElement('div');
       plate.className = 'plate';
       plate.dataset.i = i;
@@ -229,6 +258,26 @@
       plateEls.push(plate);
       slotEls.push(slots);
     }
+    layout();
+  }
+
+  /* Acomoda los platos en columnas y calcula el tamaño de las piezas
+   * para que todo quepa en la pantalla lo más grande posible. */
+  function layout() {
+    const n = cfg().plates;
+    const availW = mainEl.clientWidth - 24;
+    const availH = mainEl.clientHeight - 12;
+    let best = { ps: 0, cols: n };
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      if (cols > 1 && Math.ceil(n / (cols - 1)) === rows) continue; // misma cantidad de filas con menos columnas
+      const w = cols * 1.36 + (cols - 1) * 0.35;
+      const h = rows * 4.66 + (rows - 1) * 0.6 + 0.45;
+      const ps = Math.min(availW / w, availH / h, 72);
+      if (ps > best.ps + 0.5) best = { ps, cols };
+    }
+    document.documentElement.style.setProperty('--ps', Math.floor(best.ps) + 'px');
+    boardEl.style.gridTemplateColumns = `repeat(${best.cols}, auto)`;
   }
 
   function makePiece(color) {
@@ -624,7 +673,11 @@
     setTimeout(() => {
       sfx.win();
       confetti.burst();
-      winText.textContent = `Ordenaste todos los colores en ${moves} jugadas`;
+      const last = level >= LEVELS.length;
+      winTitle.textContent = last ? '¡Eres un campeón!' : '¡Lo lograste!';
+      winText.textContent = `Nivel ${level} completado en ${moves} jugadas`;
+      nextBtn.hidden = last;
+      againBtn.classList.toggle('alt', !last);
       overlay.classList.add('show');
       overlay.setAttribute('aria-hidden', 'false');
     }, 650);
@@ -647,7 +700,7 @@
       const el = topPieceEl(f);
       el && retrigger(el, 'hint');
       retrigger(plateEls[t], 'hint-target');
-    } else if (!isSolved(plates) && history.length) {
+    } else if (path === false && history.length) {
       // Se atoró: sugerimos deshacer
       retrigger(undoBtn, 'hint-btn');
     }
@@ -663,6 +716,8 @@
     if (busy || drag) return;
     deselect();
     clearHint();
+    if (plateEls.length !== cfg().plates) buildBoard();
+    levelPill.textContent = `Nivel ${level}`;
     plates = generate();
     history = [];
     moves = 0;
@@ -689,6 +744,63 @@
     soundBtn.textContent = sfx.muted ? '🔇' : '🔊';
   }
 
+  /* ---------------- Configuración ---------------- */
+  function setLevel(n) {
+    level = Math.min(LEVELS.length, Math.max(1, n));
+    try { localStorage.setItem('cp-level', String(level)); } catch (e) { /* nada */ }
+    renderLevels();
+    newGame();
+  }
+
+  function renderLevels() {
+    levelsEl.innerHTML = '';
+    LEVELS.forEach((L) => {
+      const b = document.createElement('button');
+      b.className = 'level' + (L.n === level ? ' active' : '');
+      b.dataset.l = L.n;
+      const dots = COLORS.slice(0, L.colors).map((k) => `<i style="background:${k.c}"></i>`).join('');
+      b.innerHTML = `<b>Nivel ${L.n}</b><span class="dots">${dots}</span><small>${L.plates} platos</small>`;
+      levelsEl.appendChild(b);
+    });
+  }
+
+  function openSettings() {
+    if (busy || drag) return;
+    deselect();
+    clearHint();
+    clearTimeout(idleTimer);
+    renderLevels();
+    settings.classList.add('show');
+    settings.setAttribute('aria-hidden', 'false');
+  }
+  function closeSettings() {
+    settings.classList.remove('show');
+    settings.setAttribute('aria-hidden', 'true');
+    resetIdle();
+  }
+
+  levelsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.level');
+    if (!b) return;
+    sfx.unlock();
+    sfx.pick();
+    const n = +b.dataset.l;
+    if (n !== level || moves > 0) setLevel(n);
+    else renderLevels();
+    setTimeout(closeSettings, 250);
+  });
+  $('#settingsBtn').addEventListener('click', () => { sfx.unlock(); openSettings(); });
+  levelPill.addEventListener('click', () => { sfx.unlock(); openSettings(); });
+  $('#closeSettings').addEventListener('click', closeSettings);
+  settings.addEventListener('click', (e) => { if (e.target === settings) closeSettings(); });
+  nextBtn.addEventListener('click', () => { sfx.unlock(); setLevel(level + 1); });
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(layout, 80);
+  });
+
   undoBtn.addEventListener('click', () => { sfx.unlock(); undo(); });
   hintBtn.addEventListener('click', () => { sfx.unlock(); showHint(); });
   newBtn.addEventListener('click', () => { sfx.unlock(); newGame(); });
@@ -704,9 +816,8 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 
   // Exponer lo mínimo para pruebas
-  window.ColorPlates = { solve, generate, canMove, isSolved, get plates() { return plates; } };
+  window.ColorPlates = { solve, generate, canMove, isSolved, setLevel, LEVELS, get plates() { return plates; }, get level() { return level; } };
 
-  buildBoard();
   updateSoundBtn();
   newGame();
 })();

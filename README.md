@@ -4,12 +4,29 @@ Juego de acomodar colores para niños, hecho con HTML, CSS y JavaScript puro. Co
 
 ## Cómo se juega
 
-- Hay 8 platos y en cada uno caben 4 piezas.
+- En cada plato caben 4 piezas. La cantidad de platos depende del nivel.
 - Arrastra la pieza de arriba de un plato y suéltala en otro.
 - Solo puedes soltarla en un plato vacío o encima de una pieza del mismo color.
 - Ganas cuando cada plato tiene 4 piezas del mismo color.
 
 También se puede jugar con toques: toca un plato para levantar su pieza y luego toca el plato a donde quieres moverla.
+
+## Niveles
+
+En ⚙️ **Configuración** se elige el nivel. Cada nivel agrega platos y colores, y siempre sobran 2 platos de espacio para poder mover:
+
+| Nivel | Platos | Colores |
+|---|---|---|
+| 1 | 5 | 3 |
+| 2 | 6 | 4 |
+| 3 | 7 | 5 |
+| 4 | 8 | 6 |
+| 5 | 10 | 8 |
+| 6 | 12 | 10 |
+
+Al ganar aparece el botón **Siguiente nivel**. El nivel elegido se guarda en el celular. Los platos se acomodan solos y cambian de tamaño para que siempre quepan en la pantalla.
+
+Para cambiar los niveles, edita el arreglo `LEVELS` al inicio de `game.js`.
 
 ## Botones
 
